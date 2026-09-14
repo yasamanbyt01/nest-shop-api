@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { CreateProductDto } from './dto/create-product.dto';
 
 @Injectable()
 export class ProductsService {
@@ -21,5 +22,16 @@ export class ProductsService {
 
   getProductById(id: number) {
     return this.products.find((product) => product.id === id);
+  }
+
+  createProduct(createProductDto: CreateProductDto) {
+    const newProduct = {
+      id: this.products.length + 1,
+      ...createProductDto,
+    };
+
+    this.products.push(newProduct);
+
+    return newProduct;
   }
 }
