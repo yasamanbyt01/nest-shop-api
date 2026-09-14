@@ -1,28 +1,23 @@
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Product } from './entities/product.entity';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
 @Injectable()
 export class ProductsService {
-  private products = [
-    {
-      id: 1,
-      name: 'Laptop',
-      price: 1200,
-    },
-    {
-      id: 2,
-      name: 'Keyboard',
-      price: 80,
-    },
-  ];
+  constructor(
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
+  ) {}
 
   getProducts() {
-    return this.products;
+    return this.productRepository.find();
   }
 
-  getProductById(id: number) {
-    const product = this.products.find((product) => product.id === id);
+  async getProductById(id: number) {
+    const product = await this.productRepository.findOneBy({ id });
 
     if (!product) {
       throw new NotFoundException('Product not found');
@@ -32,37 +27,31 @@ export class ProductsService {
   }
 
   createProduct(createProductDto: CreateProductDto) {
-    const newProduct = {
-      id: this.products.length + 1,
-      ...createProductDto,
-    };
+    const product = this.productRepository.create(createProductDto);
 
-    this.products.push(newProduct);
-
-    return newProduct;
+    return this.productRepository.save(product);
   }
 
-  updateProduct(id: number, updateProductDto: UpdateProductDto) {
-    const product = this.products.find((product) => product.id === id);
+  async updateProduct(id: number, updateProductDto: UpdateProductDto) {
+    const product = await this.productRepository.preload({
+      id,
+      ...updateProductDto,
+    });
 
     if (!product) {
       throw new NotFoundException('Product not found');
     }
 
-    Object.assign(product, updateProductDto);
-
-    return product;
+    return this.productRepository.save(product);
   }
 
-  deleteProduct(id: number) {
-    const productIndex = this.products.findIndex(
-      (product) => product.id === id,
-    );
+  async deleteProduct(id: number) {
+    const result = await this.productRepository.delete(id);
 
-    if (productIndex === -1) {
+    if (result.affected === 0) {
       throw new NotFoundException('Product not found');
     }
 
-    return this.products.splice(productIndex, 1);
+    return { message: 'Product deleted successfully' };
   }
 }
