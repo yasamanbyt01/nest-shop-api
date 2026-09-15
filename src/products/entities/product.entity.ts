@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Category } from '../../categories/entities/category.entity';
 
 @Entity()
 export class Product {
@@ -10,4 +11,7 @@ export class Product {
 
   @Column()
   price: number;
+
+  @ManyToOne(() => Category, (category) => category.products)
+  category: Category;
 }
