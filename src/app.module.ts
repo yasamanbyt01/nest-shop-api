@@ -5,6 +5,8 @@ import { ProductsModule } from './products/products.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { CategoriesModule } from './categories/categories.module';
+import { MongooseModule } from '@nestjs/mongoose';
+import { ReviewsModule } from './reviews/reviews.module';
 
 @Module({
   imports: [
@@ -21,9 +23,13 @@ import { CategoriesModule } from './categories/categories.module';
       synchronize: true,
     }),
 
+    MongooseModule.forRoot(process.env.MONGO_URI!),
+
     ProductsModule,
 
     CategoriesModule,
+
+    ReviewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
