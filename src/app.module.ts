@@ -8,6 +8,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ReviewsModule } from './reviews/reviews.module';
 import { UsersModule } from './users/users.module';
+import { OrdersModule } from './orders/orders.module';
 
 @Module({
   imports: [
@@ -33,6 +34,8 @@ import { UsersModule } from './users/users.module';
     ReviewsModule,
 
     UsersModule,
+
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
