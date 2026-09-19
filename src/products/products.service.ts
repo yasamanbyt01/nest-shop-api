@@ -5,6 +5,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Category } from '../categories/entities/category.entity';
+import { RedisService } from '../redis/redis.service';
 
 @Injectable()
 export class ProductsService {
@@ -14,14 +15,26 @@ export class ProductsService {
 
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
+
+    private readonly redisService: RedisService,
   ) {}
 
-  getProducts() {
-    return this.productRepository.find({
+  async getProducts() {
+    const cachedProducts = await this.redisService.get('products');
+
+    if (cachedProducts) {
+      return JSON.parse(cachedProducts);
+    }
+
+    const products = await this.productRepository.find({
       relations: {
         category: true,
       },
     });
+
+    await this.redisService.set('products', JSON.stringify(products));
+
+    return products;
   }
 
   async getProductById(id: number) {
@@ -54,7 +67,11 @@ export class ProductsService {
       category,
     });
 
-    return this.productRepository.save(product);
+    const savedProduct = await this.productRepository.save(product);
+
+    await this.redisService.del('products');
+
+    return savedProduct;
   }
 
   async updateProduct(id: number, updateProductDto: UpdateProductDto) {
@@ -84,7 +101,11 @@ export class ProductsService {
       product.price = updateProductDto.price;
     }
 
-    return this.productRepository.save(product);
+    const savedProduct = await this.productRepository.save(product);
+
+    await this.redisService.del('products');
+
+    return savedProduct;
   }
 
   async deleteProduct(id: number) {
@@ -93,6 +114,8 @@ export class ProductsService {
     if (result.affected === 0) {
       throw new NotFoundException('Product not found');
     }
+
+    await this.redisService.del('products');
 
     return { message: 'Product deleted successfully' };
   }
