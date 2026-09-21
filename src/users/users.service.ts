@@ -19,7 +19,13 @@ export class UsersService {
   }
 
   async getUsers() {
-    return this.userRepository.find();
+    return this.userRepository.find({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+      },
+    });
   }
 
   async getUserById(id: number) {
