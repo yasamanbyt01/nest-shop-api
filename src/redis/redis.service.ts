@@ -3,7 +3,7 @@ import Redis from 'ioredis';
 
 @Injectable()
 export class RedisService implements OnModuleDestroy {
-  private readonly redis = new Redis('redis://localhost:6379');
+  private readonly redis = new Redis(process.env.REDIS_URL!);
 
   async set(key: string, value: string) {
     return this.redis.set(key, value);
