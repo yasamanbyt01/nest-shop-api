@@ -10,6 +10,7 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { UsersModule } from './users/users.module';
 import { OrdersModule } from './orders/orders.module';
 import { RedisModule } from './redis/redis.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -39,6 +40,8 @@ import { RedisModule } from './redis/redis.module';
     OrdersModule,
 
     RedisModule,
+
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
