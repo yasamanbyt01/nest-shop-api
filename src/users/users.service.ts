@@ -29,7 +29,14 @@ export class UsersService {
   }
 
   async getUserById(id: number) {
-    const user = await this.userRepository.findOneBy({ id });
+    const user = await this.userRepository.findOne({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+      },
+    });
 
     if (!user) {
       throw new NotFoundException('User not found');

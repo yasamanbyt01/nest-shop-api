@@ -39,6 +39,16 @@ export class OrdersService {
       relations: {
         user: true,
       },
+      select: {
+        id: true,
+        total: true,
+        status: true,
+        user: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
     });
   }
 
@@ -47,6 +57,16 @@ export class OrdersService {
       where: { id },
       relations: {
         user: true,
+      },
+      select: {
+        id: true,
+        total: true,
+        status: true,
+        user: {
+          id: true,
+          name: true,
+          email: true,
+        },
       },
     });
 

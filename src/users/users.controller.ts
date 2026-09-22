@@ -6,12 +6,14 @@ import {
   Param,
   Patch,
   Post,
+  Req,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
+import { Request } from 'express';
 
 @Controller('users')
 export class UsersController {
@@ -21,6 +23,20 @@ export class UsersController {
   @Get()
   getUsers() {
     return this.usersService.getUsers();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  getMe(
+    @Req()
+    request: Request & {
+      user: {
+        userId: number;
+        email: string;
+      };
+    },
+  ) {
+    return this.usersService.getUserById(request.user.userId);
   }
 
   @Get(':id')
