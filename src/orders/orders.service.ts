@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Order } from './entities/order.entity';
 import { User } from '../users/entities/user.entity';
+import { UserRole } from '../users/enums/user-role.enum';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 
@@ -16,9 +21,23 @@ export class OrdersService {
     private readonly userRepository: Repository<User>,
   ) {}
 
-  async createOrder(createOrderDto: CreateOrderDto) {
+  async createOrder(
+    createOrderDto: CreateOrderDto,
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ) {
+    let userId = currentUserId;
+
+    if (currentUserRole === UserRole.ADMIN) {
+      if (createOrderDto.userId !== undefined) {
+        userId = createOrderDto.userId;
+      }
+    } else if (createOrderDto.userId !== undefined) {
+      throw new ForbiddenException('Users cannot choose the order owner');
+    }
+
     const user = await this.userRepository.findOneBy({
-      id: createOrderDto.userId,
+      id: userId,
     });
 
     if (!user) {
@@ -31,11 +50,22 @@ export class OrdersService {
       user,
     });
 
-    return this.orderRepository.save(order);
+    const savedOrder = await this.orderRepository.save(order);
+
+    return this.getOrderById(savedOrder.id, currentUserId, currentUserRole);
   }
 
-  async getOrders() {
+  async getOrders(currentUserId: number, currentUserRole: UserRole) {
+    const isAdmin = currentUserRole === UserRole.ADMIN;
+
     return this.orderRepository.find({
+      where: isAdmin
+        ? {}
+        : {
+            user: {
+              id: currentUserId,
+            },
+          },
       relations: {
         user: true,
       },
@@ -52,7 +82,11 @@ export class OrdersService {
     });
   }
 
-  async getOrderById(id: number) {
+  async getOrderById(
+    id: number,
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ) {
     const order = await this.orderRepository.findOne({
       where: { id },
       relations: {
@@ -74,17 +108,39 @@ export class OrdersService {
       throw new NotFoundException('Order not found');
     }
 
+    if (currentUserRole !== UserRole.ADMIN && order.user.id !== currentUserId) {
+      throw new ForbiddenException('You are not allowed to access this order');
+    }
+
     return order;
   }
 
-  async updateOrder(id: number, updateOrderDto: UpdateOrderDto) {
-    const order = await this.orderRepository.findOneBy({ id });
+  async updateOrder(
+    id: number,
+    updateOrderDto: UpdateOrderDto,
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ) {
+    const order = await this.orderRepository.findOne({
+      where: { id },
+      relations: {
+        user: true,
+      },
+    });
 
     if (!order) {
       throw new NotFoundException('Order not found');
     }
 
+    if (currentUserRole !== UserRole.ADMIN && order.user.id !== currentUserId) {
+      throw new ForbiddenException('You are not allowed to update this order');
+    }
+
     if (updateOrderDto.userId !== undefined) {
+      if (currentUserRole !== UserRole.ADMIN) {
+        throw new ForbiddenException('Only admins can change the order owner');
+      }
+
       const user = await this.userRepository.findOneBy({
         id: updateOrderDto.userId,
       });
@@ -107,12 +163,27 @@ export class OrdersService {
     return this.orderRepository.save(order);
   }
 
-  async deleteOrder(id: number) {
-    const result = await this.orderRepository.delete(id);
+  async deleteOrder(
+    id: number,
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ) {
+    const order = await this.orderRepository.findOne({
+      where: { id },
+      relations: {
+        user: true,
+      },
+    });
 
-    if (result.affected === 0) {
+    if (!order) {
       throw new NotFoundException('Order not found');
     }
+
+    if (currentUserRole !== UserRole.ADMIN && order.user.id !== currentUserId) {
+      throw new ForbiddenException('You are not allowed to delete this order');
+    }
+
+    await this.orderRepository.delete(id);
 
     return { message: 'Order deleted successfully' };
   }
