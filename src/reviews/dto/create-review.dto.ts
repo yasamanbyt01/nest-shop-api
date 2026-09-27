@@ -12,10 +12,6 @@ export class CreateReviewDto {
   @Min(1)
   productId: number;
 
-  @IsInt()
-  @Min(1)
-  userId: number;
-
   @IsNumber()
   @Min(1)
   @Max(5)
