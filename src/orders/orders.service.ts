@@ -26,18 +26,8 @@ export class OrdersService {
     currentUserId: number,
     currentUserRole: UserRole,
   ) {
-    let userId = currentUserId;
-
-    if (currentUserRole === UserRole.ADMIN) {
-      if (createOrderDto.userId !== undefined) {
-        userId = createOrderDto.userId;
-      }
-    } else if (createOrderDto.userId !== undefined) {
-      throw new ForbiddenException('Users cannot choose the order owner');
-    }
-
     const user = await this.userRepository.findOneBy({
-      id: userId,
+      id: currentUserId,
     });
 
     if (!user) {
@@ -46,7 +36,6 @@ export class OrdersService {
 
     const order = this.orderRepository.create({
       total: createOrderDto.total,
-      status: createOrderDto.status,
       user,
     });
 
@@ -136,31 +125,17 @@ export class OrdersService {
       throw new ForbiddenException('You are not allowed to update this order');
     }
 
-    if (updateOrderDto.userId !== undefined) {
-      if (currentUserRole !== UserRole.ADMIN) {
-        throw new ForbiddenException('Only admins can change the order owner');
-      }
-
-      const user = await this.userRepository.findOneBy({
-        id: updateOrderDto.userId,
-      });
-
-      if (!user) {
-        throw new NotFoundException('User not found');
-      }
-
-      order.user = user;
-    }
-
-    if (updateOrderDto.total !== undefined) {
-      order.total = updateOrderDto.total;
-    }
-
     if (updateOrderDto.status !== undefined) {
+      if (currentUserRole !== UserRole.ADMIN) {
+        throw new ForbiddenException('Only admins can change the order status');
+      }
+
       order.status = updateOrderDto.status;
     }
 
-    return this.orderRepository.save(order);
+    await this.orderRepository.save(order);
+
+    return this.getOrderById(id, currentUserId, currentUserRole);
   }
 
   async deleteOrder(
