@@ -4,11 +4,13 @@ import {
   Delete,
   Get,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
+
 import { OrdersService } from './orders.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
@@ -38,7 +40,7 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @Get(':id')
   getOrderById(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Req()
     request: Request & {
       user: {
@@ -49,7 +51,7 @@ export class OrdersController {
     },
   ) {
     return this.ordersService.getOrderById(
-      Number(id),
+      id,
       request.user.userId,
       request.user.role,
     );
@@ -78,7 +80,7 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @Patch(':id')
   updateOrder(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() updateOrderDto: UpdateOrderDto,
     @Req()
     request: Request & {
@@ -90,7 +92,7 @@ export class OrdersController {
     },
   ) {
     return this.ordersService.updateOrder(
-      Number(id),
+      id,
       updateOrderDto,
       request.user.userId,
       request.user.role,
@@ -100,7 +102,7 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @Delete(':id')
   deleteOrder(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Req()
     request: Request & {
       user: {
@@ -111,7 +113,7 @@ export class OrdersController {
     },
   ) {
     return this.ordersService.deleteOrder(
-      Number(id),
+      id,
       request.user.userId,
       request.user.role,
     );
