@@ -32,6 +32,8 @@ export class ProductsController {
       getProductsDto.categoryId,
       getProductsDto.minPrice,
       getProductsDto.maxPrice,
+      getProductsDto.page,
+      getProductsDto.limit,
     );
   }
 

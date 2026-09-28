@@ -31,56 +31,95 @@ export class ProductsService {
     categoryId?: number,
     minPrice?: number,
     maxPrice?: number,
+    page?: number,
+    limit?: number,
   ) {
-    if (
+    const hasFilters =
       search ||
       categoryId !== undefined ||
       minPrice !== undefined ||
-      maxPrice !== undefined
-    ) {
-      const where: FindOptionsWhere<Product> = {};
+      maxPrice !== undefined;
 
-      if (search) {
-        where.name = Like(`%${search}%`);
+    const hasPagination = page !== undefined || limit !== undefined;
+
+    if (!hasFilters && !hasPagination) {
+      const cachedProducts = await this.redisService.get('products');
+
+      if (cachedProducts) {
+        return JSON.parse(cachedProducts);
       }
 
-      if (categoryId !== undefined) {
-        where.category = {
-          id: categoryId,
-        };
-      }
+      const products = await this.productRepository.find({
+        relations: {
+          category: true,
+        },
+        order: {
+          id: 'ASC',
+        },
+      });
 
-      if (minPrice !== undefined && maxPrice !== undefined) {
-        where.price = Between(minPrice, maxPrice);
-      } else if (minPrice !== undefined) {
-        where.price = MoreThanOrEqual(minPrice);
-      } else if (maxPrice !== undefined) {
-        where.price = LessThanOrEqual(maxPrice);
-      }
+      await this.redisService.set('products', JSON.stringify(products));
 
+      return products;
+    }
+
+    const where: FindOptionsWhere<Product> = {};
+
+    if (search) {
+      where.name = Like(`%${search}%`);
+    }
+
+    if (categoryId !== undefined) {
+      where.category = {
+        id: categoryId,
+      };
+    }
+
+    if (minPrice !== undefined && maxPrice !== undefined) {
+      where.price = Between(minPrice, maxPrice);
+    } else if (minPrice !== undefined) {
+      where.price = MoreThanOrEqual(minPrice);
+    } else if (maxPrice !== undefined) {
+      where.price = LessThanOrEqual(maxPrice);
+    }
+
+    if (!hasPagination) {
       return this.productRepository.find({
         where,
         relations: {
           category: true,
         },
+        order: {
+          id: 'ASC',
+        },
       });
     }
 
-    const cachedProducts = await this.redisService.get('products');
+    const currentPage = page ?? 1;
+    const currentLimit = limit ?? 10;
+    const skip = (currentPage - 1) * currentLimit;
 
-    if (cachedProducts) {
-      return JSON.parse(cachedProducts);
-    }
-
-    const products = await this.productRepository.find({
+    const [products, total] = await this.productRepository.findAndCount({
+      where,
       relations: {
         category: true,
       },
+      skip,
+      take: currentLimit,
+      order: {
+        id: 'ASC',
+      },
     });
 
-    await this.redisService.set('products', JSON.stringify(products));
-
-    return products;
+    return {
+      data: products,
+      meta: {
+        page: currentPage,
+        limit: currentLimit,
+        total,
+        totalPages: Math.ceil(total / currentLimit),
+      },
+    };
   }
 
   async getProductById(id: number) {
