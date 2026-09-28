@@ -30,6 +30,8 @@ export class ProductsController {
     return this.productsService.getProducts(
       getProductsDto.search,
       getProductsDto.categoryId,
+      getProductsDto.minPrice,
+      getProductsDto.maxPrice,
     );
   }
 

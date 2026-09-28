@@ -1,5 +1,12 @@
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Like, Repository } from 'typeorm';
+import {
+  Between,
+  FindOptionsWhere,
+  LessThanOrEqual,
+  Like,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
 import { Product } from './entities/product.entity';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -19,8 +26,18 @@ export class ProductsService {
     private readonly redisService: RedisService,
   ) {}
 
-  async getProducts(search?: string, categoryId?: number) {
-    if (search || categoryId !== undefined) {
+  async getProducts(
+    search?: string,
+    categoryId?: number,
+    minPrice?: number,
+    maxPrice?: number,
+  ) {
+    if (
+      search ||
+      categoryId !== undefined ||
+      minPrice !== undefined ||
+      maxPrice !== undefined
+    ) {
       const where: FindOptionsWhere<Product> = {};
 
       if (search) {
@@ -31,6 +48,14 @@ export class ProductsService {
         where.category = {
           id: categoryId,
         };
+      }
+
+      if (minPrice !== undefined && maxPrice !== undefined) {
+        where.price = Between(minPrice, maxPrice);
+      } else if (minPrice !== undefined) {
+        where.price = MoreThanOrEqual(minPrice);
+      } else if (maxPrice !== undefined) {
+        where.price = LessThanOrEqual(maxPrice);
       }
 
       return this.productRepository.find({
