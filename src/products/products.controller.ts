@@ -27,7 +27,10 @@ export class ProductsController {
 
   @Get()
   getProducts(@Query() getProductsDto: GetProductsDto) {
-    return this.productsService.getProducts(getProductsDto.search);
+    return this.productsService.getProducts(
+      getProductsDto.search,
+      getProductsDto.categoryId,
+    );
   }
 
   @Get(':id')

@@ -1,5 +1,5 @@
 import { InjectRepository } from '@nestjs/typeorm';
-import { Like, Repository } from 'typeorm';
+import { FindOptionsWhere, Like, Repository } from 'typeorm';
 import { Product } from './entities/product.entity';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -19,12 +19,22 @@ export class ProductsService {
     private readonly redisService: RedisService,
   ) {}
 
-  async getProducts(search?: string) {
-    if (search) {
+  async getProducts(search?: string, categoryId?: number) {
+    if (search || categoryId !== undefined) {
+      const where: FindOptionsWhere<Product> = {};
+
+      if (search) {
+        where.name = Like(`%${search}%`);
+      }
+
+      if (categoryId !== undefined) {
+        where.category = {
+          id: categoryId,
+        };
+      }
+
       return this.productRepository.find({
-        where: {
-          name: Like(`%${search}%`),
-        },
+        where,
         relations: {
           category: true,
         },
