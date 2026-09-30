@@ -9,6 +9,15 @@ export class Category {
   @Column()
   name: string;
 
+  @Column({ unique: true })
+  slug: string;
+
+  @Column()
+  image: string;
+
+  @Column()
+  icon: string;
+
   @OneToMany(() => Product, (product) => product.category)
   products: Product[];
 }

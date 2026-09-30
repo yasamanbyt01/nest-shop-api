@@ -24,6 +24,7 @@ async function bootstrap() {
     .setTitle('Nest Shop API')
     .setDescription('API documentation for the Nest Shop application')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);
