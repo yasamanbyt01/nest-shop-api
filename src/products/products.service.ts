@@ -146,9 +146,10 @@ export class ProductsService {
       throw new NotFoundException('Category not found');
     }
 
+    const { categoryId, ...productData } = createProductDto;
+
     const product = this.productRepository.create({
-      name: createProductDto.name,
-      price: createProductDto.price,
+      ...productData,
       category,
     });
 
@@ -156,19 +157,28 @@ export class ProductsService {
 
     await this.redisService.del('products');
 
-    return savedProduct;
+    return this.getProductById(savedProduct.id);
   }
 
   async updateProduct(id: number, updateProductDto: UpdateProductDto) {
-    const product = await this.productRepository.findOneBy({ id });
+    const product = await this.productRepository.findOne({
+      where: { id },
+      relations: {
+        category: true,
+      },
+    });
 
     if (!product) {
       throw new NotFoundException('Product not found');
     }
 
-    if (updateProductDto.categoryId !== undefined) {
+    const { categoryId, ...productData } = updateProductDto;
+
+    Object.assign(product, productData);
+
+    if (categoryId !== undefined) {
       const category = await this.categoryRepository.findOneBy({
-        id: updateProductDto.categoryId,
+        id: categoryId,
       });
 
       if (!category) {
@@ -178,19 +188,11 @@ export class ProductsService {
       product.category = category;
     }
 
-    if (updateProductDto.name !== undefined) {
-      product.name = updateProductDto.name;
-    }
-
-    if (updateProductDto.price !== undefined) {
-      product.price = updateProductDto.price;
-    }
-
     const savedProduct = await this.productRepository.save(product);
 
     await this.redisService.del('products');
 
-    return savedProduct;
+    return this.getProductById(savedProduct.id);
   }
 
   async deleteProduct(id: number) {
