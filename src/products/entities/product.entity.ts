@@ -1,4 +1,10 @@
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  AfterLoad,
+  Column,
+  Entity,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 
 import { Category } from '../../categories/entities/category.entity';
 
@@ -30,6 +36,13 @@ export class Product {
 
   @Column({ type: 'int', default: 0 })
   stockCount: number;
+
+  inStock: boolean;
+
+  @AfterLoad()
+  setInStock() {
+    this.inStock = this.stockCount > 0;
+  }
 
   @Column()
   seller: string;
