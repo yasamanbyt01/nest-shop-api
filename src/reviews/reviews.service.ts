@@ -56,7 +56,11 @@ export class ReviewsService {
     return review.save();
   }
 
-  async getReviews() {
+  async getReviews(productId?: number) {
+    if (productId !== undefined) {
+      return this.reviewModel.find({ productId });
+    }
+
     return this.reviewModel.find();
   }
 

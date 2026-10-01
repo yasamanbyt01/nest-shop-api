@@ -4,8 +4,10 @@ import {
   Delete,
   Get,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
+  Query,
   Request,
   UseGuards,
 } from '@nestjs/common';
@@ -40,8 +42,11 @@ export class ReviewsController {
   }
 
   @Get()
-  getReviews() {
-    return this.reviewsService.getReviews();
+  getReviews(
+    @Query('productId', new ParseIntPipe({ optional: true }))
+    productId?: number,
+  ) {
+    return this.reviewsService.getReviews(productId);
   }
 
   @Get(':id')
