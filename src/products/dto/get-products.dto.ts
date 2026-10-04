@@ -8,6 +8,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+
 import { Type } from 'class-transformer';
 
 export class GetProductsDto {
@@ -16,6 +17,12 @@ export class GetProductsDto {
   @MinLength(1)
   @MaxLength(100)
   search?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  tag?: string;
 
   @IsOptional()
   @Type(() => Number)

@@ -35,9 +35,9 @@ export class ProductsController {
       getProductsDto.maxPrice,
       getProductsDto.page,
       getProductsDto.limit,
+      getProductsDto.tag,
     );
   }
-
   @Get(':id')
   getProductById(@Param('id', ParseIntPipe) id: number) {
     return this.productsService.getProductById(id);

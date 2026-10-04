@@ -5,6 +5,7 @@ import {
   LessThanOrEqual,
   Like,
   MoreThanOrEqual,
+  Raw,
   Repository,
 } from 'typeorm';
 import { Product } from './entities/product.entity';
@@ -33,12 +34,14 @@ export class ProductsService {
     maxPrice?: number,
     page?: number,
     limit?: number,
+    tag?: string,
   ) {
     const hasFilters =
       search ||
       categoryId !== undefined ||
       minPrice !== undefined ||
-      maxPrice !== undefined;
+      maxPrice !== undefined ||
+      tag !== undefined;
 
     const hasPagination = page !== undefined || limit !== undefined;
 
@@ -73,6 +76,12 @@ export class ProductsService {
       where.category = {
         id: categoryId,
       };
+    }
+
+    if (tag !== undefined) {
+      where.tags = Raw((alias) => `JSON_CONTAINS(${alias}, :tag)`, {
+        tag: JSON.stringify(tag),
+      });
     }
 
     if (minPrice !== undefined && maxPrice !== undefined) {
