@@ -19,6 +19,7 @@ import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
 import { UserRole } from '../users/enums/user-role.enum';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 interface AuthenticatedRequest extends ExpressRequest {
   user: {
@@ -32,6 +33,7 @@ interface AuthenticatedRequest extends ExpressRequest {
 export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
 
+  @ApiBearerAuth()
   @Post()
   @UseGuards(JwtAuthGuard)
   createReview(
@@ -54,6 +56,7 @@ export class ReviewsController {
     return this.reviewsService.getReviewById(id);
   }
 
+  @ApiBearerAuth()
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
   updateReview(
@@ -69,6 +72,7 @@ export class ReviewsController {
     );
   }
 
+  @ApiBearerAuth()
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
   deleteReview(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
