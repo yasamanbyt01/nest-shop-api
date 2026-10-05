@@ -8,7 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 import { Review, ReviewDocument } from './schemas/review.schema';
 import { CreateReviewDto } from './dto/create-review.dto';
@@ -57,21 +57,56 @@ export class ReviewsService {
   }
 
   async getReviews(productId?: number) {
-    if (productId !== undefined) {
-      return this.reviewModel.find({ productId });
+    const reviews = await this.reviewModel
+      .find(productId !== undefined ? { productId } : {})
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (reviews.length === 0) {
+      return [];
     }
 
-    return this.reviewModel.find();
+    const userIds = [...new Set(reviews.map((review) => review.userId))];
+
+    const users = await this.userRepository.find({
+      where: {
+        id: In(userIds),
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    const userMap = new Map(users.map((user) => [user.id, user.name]));
+
+    return reviews.map((review) => ({
+      ...review,
+      userName: userMap.get(review.userId) ?? 'Unknown user',
+    }));
   }
 
   async getReviewById(id: string) {
-    const review = await this.reviewModel.findById(id);
+    const review = await this.reviewModel.findById(id).lean();
 
     if (!review) {
       throw new NotFoundException('Review not found');
     }
 
-    return review;
+    const user = await this.userRepository.findOne({
+      where: {
+        id: review.userId,
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    return {
+      ...review,
+      userName: user?.name ?? 'Unknown user',
+    };
   }
 
   async updateReview(

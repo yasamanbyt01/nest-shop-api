@@ -1,9 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
-export type ReviewDocument = HydratedDocument<Review>;
+export type ReviewDocument = HydratedDocument<Review> & {
+  createdAt: Date;
+  updatedAt: Date;
+};
 
-@Schema()
+@Schema({ timestamps: true })
 export class Review {
   @Prop()
   productId: number;
