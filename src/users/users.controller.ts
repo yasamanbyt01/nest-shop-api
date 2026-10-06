@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
 import { UserRole } from './enums/user-role.enum';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles/roles.guard';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -27,6 +28,7 @@ type AuthenticatedRequest = Request & {
   };
 };
 
+@ApiBearerAuth()
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
