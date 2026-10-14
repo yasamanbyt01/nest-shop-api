@@ -17,7 +17,9 @@ import { UpdateOrderDto } from './dto/update-order.dto';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
 import { UserRole } from '../users/enums/user-role.enum';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
+@ApiBearerAuth()
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
