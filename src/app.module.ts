@@ -12,6 +12,7 @@ import { OrdersModule } from './orders/orders.module';
 import { RedisModule } from './redis/redis.module';
 import { AuthModule } from './auth/auth.module';
 import { AddressesModule } from './addresses/addresses.module';
+import { FavoritesModule } from './favorites/favorites.module';
 
 @Module({
   imports: [
@@ -47,6 +48,8 @@ import { AddressesModule } from './addresses/addresses.module';
     UsersModule,
 
     AddressesModule,
+
+    FavoritesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -39,6 +39,26 @@ export class OrdersController {
     return this.ordersService.getOrders(request.user.userId, request.user.role);
   }
 
+  // Always scope profile order history to the authenticated user,
+  // including when the current account has the admin role.
+  @UseGuards(JwtAuthGuard)
+  @Get('mine')
+  getMyOrders(
+    @Req()
+    request: Request & {
+      user: {
+        userId: number;
+        email: string;
+        role: UserRole;
+      };
+    },
+  ) {
+    return this.ordersService.getMyOrders(
+      request.user.userId,
+      request.user.role,
+    );
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get(':id')
   getOrderById(
@@ -74,6 +94,28 @@ export class OrdersController {
   ) {
     return this.ordersService.createOrder(
       createOrderDto,
+      request.user.userId,
+      request.user.role,
+    );
+  }
+
+  // Customers may cancel only their own pending orders. The service
+  // enforces ownership, status, inventory restoration, and cache invalidation.
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/cancel')
+  cancelOrder(
+    @Param('id', ParseIntPipe) id: number,
+    @Req()
+    request: Request & {
+      user: {
+        userId: number;
+        email: string;
+        role: UserRole;
+      };
+    },
+  ) {
+    return this.ordersService.cancelOrder(
+      id,
       request.user.userId,
       request.user.role,
     );

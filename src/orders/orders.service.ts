@@ -186,8 +186,12 @@ export class OrdersService {
     return this.getOrderById(orderId, currentUserId, currentUserRole);
   }
 
-  async getOrders(currentUserId: number, currentUserRole: UserRole) {
-    const isAdmin = currentUserRole === UserRole.ADMIN;
+  async getOrders(
+    currentUserId: number,
+    currentUserRole: UserRole,
+    onlyMine = false,
+  ) {
+    const isAdmin = currentUserRole === UserRole.ADMIN && !onlyMine;
 
     return this.orderRepository.find({
       where: isAdmin
@@ -238,6 +242,10 @@ export class OrdersService {
         },
       },
     });
+  }
+
+  async getMyOrders(currentUserId: number, currentUserRole: UserRole) {
+    return this.getOrders(currentUserId, currentUserRole, true);
   }
 
   async getOrderById(
@@ -297,6 +305,59 @@ export class OrdersService {
     }
 
     return order;
+  }
+
+  async cancelOrder(
+    id: number,
+    currentUserId: number,
+    currentUserRole: UserRole,
+  ) {
+    const result = await this.dataSource.transaction(async (manager) => {
+      const order = await manager
+        .getRepository(Order)
+        .createQueryBuilder('order')
+        .innerJoinAndSelect('order.user', 'user')
+        .where('order.id = :id', { id })
+        .setLock('pessimistic_write')
+        .getOne();
+
+      if (!order) {
+        throw new NotFoundException('Order not found');
+      }
+
+      // A customer can cancel only an order that belongs to the same account.
+      if (order.user.id !== currentUserId) {
+        throw new ForbiddenException(
+          'You are not allowed to cancel this order',
+        );
+      }
+
+      if (order.status !== OrderStatus.PENDING) {
+        throw new ConflictException('Only pending orders can be cancelled');
+      }
+
+      const items = await manager.getRepository(OrderItem).find({
+        where: {
+          order: {
+            id,
+          },
+        },
+      });
+
+      // Keep inventory restoration and the status change in one transaction.
+      const stockChanged = await this.restoreStock(manager, items);
+      order.status = OrderStatus.CANCELLED;
+      await manager.getRepository(Order).save(order);
+
+      return { stockChanged };
+    });
+
+    // Run cache invalidation only after the transaction has committed.
+    if (result.stockChanged) {
+      await this.invalidateProductsCache();
+    }
+
+    return this.getOrderById(id, currentUserId, currentUserRole);
   }
 
   async updateOrder(
