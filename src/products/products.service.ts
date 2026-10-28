@@ -7,9 +7,18 @@ import {
   MoreThanOrEqual,
   Raw,
   Repository,
+  QueryFailedError,
 } from 'typeorm';
 import { Product } from './entities/product.entity';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Review } from '../reviews/schemas/review.schema';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Category } from '../categories/entities/category.entity';
@@ -17,6 +26,8 @@ import { RedisService } from '../redis/redis.service';
 
 @Injectable()
 export class ProductsService {
+  private readonly logger = new Logger(ProductsService.name);
+
   constructor(
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
@@ -25,6 +36,9 @@ export class ProductsService {
     private readonly categoryRepository: Repository<Category>,
 
     private readonly redisService: RedisService,
+
+    @InjectModel(Review.name)
+    private readonly reviewModel: Model<Review>,
   ) {}
 
   async getProducts(
@@ -162,7 +176,13 @@ export class ProductsService {
       category,
     });
 
-    const savedProduct = await this.productRepository.save(product);
+    let savedProduct: Product;
+    try {
+      savedProduct = await this.productRepository.save(product);
+    } catch (error) {
+      this.throwIfDuplicateSku(error);
+      throw error;
+    }
 
     await this.redisService.del('products');
 
@@ -197,7 +217,13 @@ export class ProductsService {
       product.category = category;
     }
 
-    const savedProduct = await this.productRepository.save(product);
+    let savedProduct: Product;
+    try {
+      savedProduct = await this.productRepository.save(product);
+    } catch (error) {
+      this.throwIfDuplicateSku(error);
+      throw error;
+    }
 
     await this.redisService.del('products');
 
@@ -205,6 +231,12 @@ export class ProductsService {
   }
 
   async deleteProduct(id: number) {
+    const product = await this.productRepository.findOneBy({ id });
+
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
     const result = await this.productRepository.delete(id);
 
     if (result.affected === 0) {
@@ -213,6 +245,29 @@ export class ProductsService {
 
     await this.redisService.del('products');
 
+    // Reviews live in MongoDB and do not have a relational FK to Product.
+    // Product deletion should still succeed if the optional cleanup is unavailable.
+    try {
+      await this.reviewModel.deleteMany({ productId: id }).exec();
+    } catch (error) {
+      this.logger.error(
+        `Product ${id} was deleted, but its MongoDB reviews could not be cleaned up.`,
+        error instanceof Error ? error.stack : undefined,
+      );
+    }
+
     return { message: 'Product deleted successfully' };
+  }
+
+  private throwIfDuplicateSku(error: unknown): void {
+    if (error instanceof QueryFailedError) {
+      const driverError = error.driverError as { code?: string };
+      if (
+        driverError?.code === 'ER_DUP_ENTRY' ||
+        driverError?.code === '23505'
+      ) {
+        throw new ConflictException('محصولی با این SKU از قبل وجود دارد.');
+      }
+    }
   }
 }
