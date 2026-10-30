@@ -248,6 +248,54 @@ export class OrdersService {
     return this.getOrders(currentUserId, currentUserRole, true);
   }
 
+  async getCustomerOrders(userId: number) {
+    return this.orderRepository.find({
+      where: {
+        user: { id: userId },
+      },
+      relations: {
+        user: true,
+        items: true,
+      },
+      order: {
+        createdAt: 'DESC',
+      },
+      select: {
+        id: true,
+        subtotal: true,
+        deliveryPrice: true,
+        total: true,
+        status: true,
+        customerName: true,
+        customerEmail: true,
+        shippingName: true,
+        shippingPhone: true,
+        shippingAddressLine1: true,
+        shippingAddressLine2: true,
+        shippingCity: true,
+        shippingState: true,
+        shippingZipCode: true,
+        deliveryOption: true,
+        paymentMethod: true,
+        createdAt: true,
+        user: {
+          id: true,
+          name: true,
+          email: true,
+        },
+        items: {
+          id: true,
+          productId: true,
+          productName: true,
+          productImage: true,
+          unitPrice: true,
+          quantity: true,
+          lineTotal: true,
+        },
+      },
+    });
+  }
+
   async getOrderById(
     id: number,
     currentUserId: number,

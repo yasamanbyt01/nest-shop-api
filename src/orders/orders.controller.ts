@@ -16,6 +16,8 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles/roles.guard';
 import { UserRole } from '../users/enums/user-role.enum';
 import { ApiBearerAuth } from '@nestjs/swagger';
 
@@ -57,6 +59,14 @@ export class OrdersController {
       request.user.userId,
       request.user.role,
     );
+  }
+
+  // Customer detail history is intentionally admin-only and scoped in the DB.
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin/customer/:userId')
+  getCustomerOrders(@Param('userId', ParseIntPipe) userId: number) {
+    return this.ordersService.getCustomerOrders(userId);
   }
 
   @UseGuards(JwtAuthGuard)

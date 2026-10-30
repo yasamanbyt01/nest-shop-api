@@ -13,6 +13,8 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles/roles.guard';
 import { UserRole } from '../users/enums/user-role.enum';
 import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
@@ -36,6 +38,14 @@ export class AddressesController {
   @Get()
   getMyAddresses(@Req() request: AuthenticatedRequest) {
     return this.addressesService.getUserAddresses(request.user.userId);
+  }
+
+  // Admin-only, read-only address lookup for the customer detail screen.
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin/users/:userId')
+  getUserAddressesForAdmin(@Param('userId', ParseIntPipe) userId: number) {
+    return this.addressesService.getUserAddresses(userId);
   }
 
   @Post()
