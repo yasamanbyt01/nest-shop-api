@@ -11,15 +11,17 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
-
 import type { Request as ExpressRequest } from 'express';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 import { ReviewsService } from './reviews.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
+import { UpdateReviewStatusDto } from './dto/update-review-status.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
+import { RolesGuard } from '../auth/guards/roles/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../users/enums/user-role.enum';
-import { ApiBearerAuth } from '@nestjs/swagger';
 
 interface AuthenticatedRequest extends ExpressRequest {
   user: {
@@ -32,6 +34,28 @@ interface AuthenticatedRequest extends ExpressRequest {
 @Controller('reviews')
 export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin')
+  getAdminReviews() {
+    return this.reviewsService.getAdminReviews();
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Patch('admin/:id/status')
+  updateReviewStatus(
+    @Param('id') id: string,
+    @Body() updateReviewStatusDto: UpdateReviewStatusDto,
+  ) {
+    return this.reviewsService.updateReviewStatus(
+      id,
+      updateReviewStatusDto.status,
+    );
+  }
 
   @ApiBearerAuth()
   @Post()

@@ -1,6 +1,6 @@
 import {
   IsInt,
-  IsNumber,
+  MaxLength,
   IsString,
   Max,
   Min,
@@ -12,12 +12,13 @@ export class CreateReviewDto {
   @Min(1)
   productId: number;
 
-  @IsNumber()
+  @IsInt()
   @Min(1)
   @Max(5)
   rating: number;
 
   @IsString()
   @MinLength(1)
+  @MaxLength(2000)
   comment: string;
 }

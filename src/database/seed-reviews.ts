@@ -13,6 +13,7 @@ import { UsersService } from '../users/users.service';
 import { User } from '../users/entities/user.entity';
 
 import { Review, ReviewDocument } from '../reviews/schemas/review.schema';
+import { ReviewStatus } from '../reviews/enums/review-status.enum';
 
 interface SeedUser {
   name: string;
@@ -328,6 +329,7 @@ async function seedReviews() {
         productId: reviewData.productId,
         userId,
         comment: reviewData.comment,
+        status: ReviewStatus.APPROVED,
       });
 
       if (existingReview) {
@@ -343,6 +345,7 @@ async function seedReviews() {
         userId,
         rating: reviewData.rating,
         comment: reviewData.comment,
+        status: ReviewStatus.APPROVED,
       });
 
       console.log(
