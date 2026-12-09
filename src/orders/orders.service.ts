@@ -58,7 +58,7 @@ export class OrdersService {
       });
 
       if (!user) {
-        throw new NotFoundException('User not found');
+        throw new NotFoundException('کاربر یافت نشد.');
       }
 
       // Combine repeated product IDs so stock is checked correctly.
@@ -92,7 +92,7 @@ export class OrdersService {
 
       for (const productId of productIds) {
         if (!productsById.has(productId)) {
-          throw new NotFoundException(`Product ${productId} not found`);
+          throw new NotFoundException(`محصول با شناسه ${productId} یافت نشد.`);
         }
       }
 
@@ -102,8 +102,7 @@ export class OrdersService {
 
         if (product.stockCount < quantity) {
           throw new ConflictException(
-            `Insufficient stock for "${product.name}". ` +
-              `Available: ${product.stockCount}`,
+            `موجودی محصول «${product.name}» کافی نیست. موجودی فعلی: ${product.stockCount}`,
           );
         }
 
@@ -345,11 +344,11 @@ export class OrdersService {
     });
 
     if (!order) {
-      throw new NotFoundException('Order not found');
+      throw new NotFoundException('سفارش یافت نشد.');
     }
 
     if (currentUserRole !== UserRole.ADMIN && order.user.id !== currentUserId) {
-      throw new ForbiddenException('You are not allowed to access this order');
+      throw new ForbiddenException('شما اجازه دسترسی به این سفارش را ندارید.');
     }
 
     return order;
@@ -370,18 +369,18 @@ export class OrdersService {
         .getOne();
 
       if (!order) {
-        throw new NotFoundException('Order not found');
+        throw new NotFoundException('سفارش یافت نشد.');
       }
 
       // A customer can cancel only an order that belongs to the same account.
       if (order.user.id !== currentUserId) {
-        throw new ForbiddenException(
-          'You are not allowed to cancel this order',
-        );
+        throw new ForbiddenException('شما اجازه لغو این سفارش را ندارید.');
       }
 
       if (order.status !== OrderStatus.PENDING) {
-        throw new ConflictException('Only pending orders can be cancelled');
+        throw new ConflictException(
+          'فقط سفارش‌های در انتظار را می‌توان لغو کرد.',
+        );
       }
 
       const items = await manager.getRepository(OrderItem).find({
@@ -424,16 +423,14 @@ export class OrdersService {
         .getOne();
 
       if (!order) {
-        throw new NotFoundException('Order not found');
+        throw new NotFoundException('سفارش یافت نشد.');
       }
 
       if (
         currentUserRole !== UserRole.ADMIN &&
         order.user.id !== currentUserId
       ) {
-        throw new ForbiddenException(
-          'You are not allowed to update this order',
-        );
+        throw new ForbiddenException('شما اجازه ویرایش این سفارش را ندارید.');
       }
 
       let stockChanged = false;
@@ -441,7 +438,7 @@ export class OrdersService {
       if (updateOrderDto.status !== undefined) {
         if (currentUserRole !== UserRole.ADMIN) {
           throw new ForbiddenException(
-            'Only admins can change the order status',
+            'فقط مدیران می‌توانند وضعیت سفارش را تغییر دهند.',
           );
         }
 
@@ -449,7 +446,7 @@ export class OrdersService {
           order.status === OrderStatus.CANCELLED &&
           updateOrderDto.status !== OrderStatus.CANCELLED
         ) {
-          throw new ConflictException('A cancelled order cannot be reopened');
+          throw new ConflictException('سفارش لغوشده قابل فعال‌سازی مجدد نیست.');
         }
 
         if (
@@ -461,7 +458,7 @@ export class OrdersService {
             order.status === OrderStatus.DELIVERED
           ) {
             throw new ConflictException(
-              'A shipped or delivered order cannot be cancelled',
+              'سفارش ارسال‌شده یا تحویل‌داده‌شده را نمی‌توان لغو کرد.',
             );
           }
 
@@ -506,16 +503,14 @@ export class OrdersService {
         .getOne();
 
       if (!order) {
-        throw new NotFoundException('Order not found');
+        throw new NotFoundException('سفارش یافت نشد.');
       }
 
       if (
         currentUserRole !== UserRole.ADMIN &&
         order.user.id !== currentUserId
       ) {
-        throw new ForbiddenException(
-          'You are not allowed to delete this order',
-        );
+        throw new ForbiddenException('شما اجازه حذف این سفارش را ندارید.');
       }
 
       let stockChanged = false;
