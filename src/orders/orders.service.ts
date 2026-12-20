@@ -18,6 +18,7 @@ import { DeliveryOption } from './enums/delivery-option.enum';
 import { PaymentMethod } from './enums/payment-method.enum';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
+import { GetOrdersDto } from './dto/get-orders.dto';
 import { RedisService } from '../redis/redis.service';
 
 const FREE_SHIPPING_THRESHOLD = 4_000_000 / 60_000;
@@ -241,6 +242,106 @@ export class OrdersService {
         },
       },
     });
+  }
+
+  async getAdminOrders(query: GetOrdersDto = new GetOrdersDto()) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+    const skip = (page - 1) * limit;
+    const queryBuilder = this.orderRepository
+      .createQueryBuilder('order')
+      .leftJoinAndSelect('order.user', 'user')
+      .leftJoinAndSelect('order.items', 'items')
+      .select([
+        'order.id',
+        'order.subtotal',
+        'order.deliveryPrice',
+        'order.total',
+        'order.status',
+        'order.customerName',
+        'order.customerEmail',
+        'order.shippingName',
+        'order.shippingPhone',
+        'order.shippingAddressLine1',
+        'order.shippingAddressLine2',
+        'order.shippingCity',
+        'order.shippingState',
+        'order.shippingZipCode',
+        'order.deliveryOption',
+        'order.paymentMethod',
+        'order.createdAt',
+        'user.id',
+        'user.name',
+        'user.email',
+        'items.id',
+        'items.productId',
+        'items.productName',
+        'items.productImage',
+        'items.unitPrice',
+        'items.quantity',
+        'items.lineTotal',
+      ])
+      .orderBy('order.createdAt', 'DESC')
+      .addOrderBy('order.id', 'DESC');
+
+    if (query.status) {
+      queryBuilder.andWhere('order.status = :status', {
+        status: query.status,
+      });
+    }
+
+    const search = query.search?.trim();
+    if (search) {
+      const searchPattern = `%${search}%`;
+      queryBuilder.andWhere(
+        '(CAST(order.id AS CHAR) LIKE :search OR order.customerName LIKE :search OR order.customerEmail LIKE :search OR user.name LIKE :search OR user.email LIKE :search)',
+        { search: searchPattern },
+      );
+    }
+
+    const [orders, total] = await queryBuilder
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+
+    const groupedCounts = await this.orderRepository
+      .createQueryBuilder('order')
+      .select('order.status', 'status')
+      .addSelect('COUNT(order.id)', 'count')
+      .groupBy('order.status')
+      .getRawMany<{ status: OrderStatus; count: string }>();
+
+    const summary = {
+      total: groupedCounts.reduce((sum, item) => sum + Number(item.count), 0),
+      pending: 0,
+      processing: 0,
+      shipped: 0,
+      delivered: 0,
+      cancelled: 0,
+    };
+    for (const item of groupedCounts) {
+      if (item.status === OrderStatus.PENDING)
+        summary.pending = Number(item.count);
+      if (item.status === OrderStatus.PROCESSING)
+        summary.processing = Number(item.count);
+      if (item.status === OrderStatus.SHIPPED)
+        summary.shipped = Number(item.count);
+      if (item.status === OrderStatus.DELIVERED)
+        summary.delivered = Number(item.count);
+      if (item.status === OrderStatus.CANCELLED)
+        summary.cancelled = Number(item.count);
+    }
+
+    return {
+      data: orders,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      summary,
+    };
   }
 
   async getMyOrders(currentUserId: number, currentUserRole: UserRole) {

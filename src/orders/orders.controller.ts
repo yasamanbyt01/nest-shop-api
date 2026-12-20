@@ -8,12 +8,14 @@ import {
   Patch,
   Post,
   Req,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
 import { OrdersService } from './orders.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
+import { GetOrdersDto } from './dto/get-orders.dto';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -39,6 +41,13 @@ export class OrdersController {
     },
   ) {
     return this.ordersService.getOrders(request.user.userId, request.user.role);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('admin')
+  getAdminOrders(@Query() query: GetOrdersDto) {
+    return this.ordersService.getAdminOrders(query);
   }
 
   // Always scope profile order history to the authenticated user,
