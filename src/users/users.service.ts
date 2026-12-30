@@ -8,6 +8,8 @@ import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { GetUsersDto } from './dto/get-users.dto';
+import { UserRole } from './enums/user-role.enum';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -48,6 +50,41 @@ export class UsersService {
         role: true,
       },
     });
+  }
+
+  async getAdminUsers(query: GetUsersDto = new GetUsersDto()) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+    const skip = (page - 1) * limit;
+
+    const queryBuilder = this.userRepository
+      .createQueryBuilder('user')
+      .select(['user.id', 'user.name', 'user.email', 'user.role'])
+      .where('user.role = :role', { role: UserRole.USER })
+      .orderBy('user.id', 'DESC');
+
+    const search = query.search?.trim();
+    if (search) {
+      queryBuilder.andWhere(
+        '(CAST(user.id AS CHAR) LIKE :search OR user.name LIKE :search OR user.email LIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    const [users, total] = await queryBuilder
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      data: users,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async getUserById(id: number) {
