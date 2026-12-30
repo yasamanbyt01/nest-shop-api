@@ -18,6 +18,7 @@ import { ReviewsService } from './reviews.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { UpdateReviewStatusDto } from './dto/update-review-status.dto';
+import { GetAdminReviewsDto } from './dto/get-admin-reviews.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt/jwt.guard';
 import { RolesGuard } from '../auth/guards/roles/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -39,8 +40,8 @@ export class ReviewsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @Get('admin')
-  getAdminReviews() {
-    return this.reviewsService.getAdminReviews();
+  getAdminReviews(@Query() query: GetAdminReviewsDto) {
+    return this.reviewsService.getAdminReviews(query);
   }
 
   @ApiBearerAuth()
